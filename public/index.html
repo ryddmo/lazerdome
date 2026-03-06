@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Anmälan - Lazerdome Event</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>🎯 Klassens Lazerdome Event</h1>
+        <p class="subtitle">Anmäl dig nu!</p>
+
+        <form id="registrationForm">
+          <div class="form-group">
+            <label for="name">Ditt namn *</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              required
+              placeholder="Skriv ditt namn"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Din email *</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              placeholder="din@email.com"
+            />
+          </div>
+
+          <div class="info-box">
+            <strong>Kostnad:</strong> 300 kr via Swish<br />
+            <em>Du får bekräftelsemail när din anmälan är registrerad!</em>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Anmäl mig! 🎯</button>
+        </form>
+
+        <div id="message" class="message"></div>
+
+        <hr />
+        <p class="footer-text">
+          Glömt bort något?
+          <a href="avboka.html">Avboka här →</a>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      document
+        .getElementById("registrationForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const name = document.getElementById("name").value;
+          const email = document.getElementById("email").value;
+          const messageDiv = document.getElementById("message");
+
+          try {
+            const response = await fetch("/api/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name, email }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              // Dirigera till betalningssidan
+              window.location.href = `/payment.html?paymentId=${data.paymentId}&email=${encodeURIComponent(email)}`;
+            } else {
+              messageDiv.className = "message error";
+              messageDiv.innerHTML = `❌ ${data.error}`;
+            }
+          } catch (error) {
+            messageDiv.className = "message error";
+            messageDiv.innerHTML = "❌ Något gick fel. Försök igen.";
+          }
+        });
+    </script>
+  </body>
+</html>

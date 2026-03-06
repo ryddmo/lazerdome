@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Avboka - Lazerdome Event</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Avboka anmälan</h1>
+        <p class="subtitle">Vi förstår - det händer!</p>
+
+        <form id="cancellationForm">
+          <div class="form-group">
+            <label for="email">Din email *</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              placeholder="din@email.com"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reason">Anledning till avbokning *</label>
+            <textarea
+              id="reason"
+              name="reason"
+              required
+              placeholder="Skriv kort anledning..."
+              rows="4"
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-danger">
+            Avboka min anmälan
+          </button>
+        </form>
+
+        <div id="message" class="message"></div>
+
+        <hr />
+        <p class="footer-text">
+          <a href="/">← Tillbaka till anmälan</a>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      document
+        .getElementById("cancellationForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const email = document.getElementById("email").value;
+          const reason = document.getElementById("reason").value;
+          const messageDiv = document.getElementById("message");
+
+          try {
+            const response = await fetch("/api/cancel", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, reason }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              messageDiv.className = "message success";
+              messageDiv.innerHTML = `✅ ${data.message}`;
+              document.getElementById("cancellationForm").reset();
+              setTimeout(() => {
+                messageDiv.innerHTML = "";
+              }, 5000);
+            } else {
+              messageDiv.className = "message error";
+              messageDiv.innerHTML = `❌ ${data.error}`;
+            }
+          } catch (error) {
+            messageDiv.className = "message error";
+            messageDiv.innerHTML = "❌ Något gick fel. Försök igen.";
+          }
+        });
+    </script>
+  </body>
+</html>

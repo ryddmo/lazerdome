@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin - Lazerdome Event</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>👨‍💼 Admin Panel</h1>
+        <p class="subtitle">Överblick över anmälningar</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-number" id="totalStats">-</div>
+            <div class="stat-label">Totala anmälningar</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="activeStats">-</div>
+            <div class="stat-label">Aktiva deltagare</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="cancelledStats">-</div>
+            <div class="stat-label">Avbokningar</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="paidStats">-</div>
+            <div class="stat-label">Betalat</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="collectedStats">-</div>
+            <div class="stat-label">Insamlat</div>
+          </div>
+        </div>
+
+        <hr />
+
+        <h2>Anmälda deltagare</h2>
+        <div id="participantsList" class="participants-table"></div>
+
+        <hr />
+        <p class="footer-text">
+          <a href="/">← Tillbaka till startsidan</a>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      async function loadData() {
+        try {
+          // Hämta stats
+          const statsResponse = await fetch("/api/stats");
+          const stats = await statsResponse.json();
+
+          document.getElementById("totalStats").textContent =
+            stats.totalRegistrations;
+          document.getElementById("activeStats").textContent =
+            stats.activeParticipants;
+          document.getElementById("cancelledStats").textContent =
+            stats.cancelledSignups;
+          document.getElementById("paidStats").textContent =
+            stats.paidParticipants || 0;
+          document.getElementById("collectedStats").textContent =
+            stats.collectedRevenue || "0 kr";
+
+          // Hämta deltagare
+          const participantsResponse = await fetch("/api/participants");
+          const participants = await participantsResponse.json();
+
+          const list = document.getElementById("participantsList");
+
+          if (participants.length === 0) {
+            list.innerHTML =
+              '<p style="text-align: center; color: #888;">Ingen har anmält sig än.</p>';
+            return;
+          }
+
+          let html =
+            "<table><tr><th>Namn</th><th>Email</th><th>Anmäld</th><th>Status</th><th>Betalning</th><th>Avbokningsanledning</th></tr>";
+
+          participants.forEach((p) => {
+            const date = new Date(p.registeredAt).toLocaleDateString("sv-SE");
+            const status = p.cancelled ? "❌ Avbokad" : "✅ Aktiv";
+            const paymentStatus =
+              p.paymentStatus === "completed" ? "💰 Betald" : "⏳ Väntar";
+            const reason = p.cancellationReason || "-";
+
+            html += `<tr class="${p.cancelled ? "cancelled" : ""}">
+                        <td>${p.name}</td>
+                        <td>${p.email}</td>
+                        <td>${date}</td>
+                        <td>${status}</td>
+                        <td>${paymentStatus}</td>
+                        <td>${reason}</td>
+                    </tr>`;
+          });
+
+          html += "</table>";
+          list.innerHTML = html;
+        } catch (error) {
+          document.getElementById("participantsList").innerHTML =
+            '<p style="color: red;">Fel vid hämtning av data</p>';
+        }
+      }
+
+      // Ladda data vid sidladdning och var 5:e sekund
+      loadData();
+      setInterval(loadData, 5000);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Betalning - Lazerdome Event</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>💳 Swish-betalning</h1>
+        <p class="subtitle">Slutför din anmälan genom att betala 300 kr</p>
+
+        <div id="loading" class="loading">Laddar betalningsinformation...</div>
+
+        <div id="payment-section" class="payment-section" style="display: none">
+          <div
+            class="info-box"
+            style="background: #e3f2fd; border-color: #2196f3"
+          >
+            <strong>Betalningsbelopp:</strong> 300 kr
+          </div>
+
+          <div class="payment-method">
+            <h2>Scanna QR-kod</h2>
+            <div id="qr-code" class="qr-code-container"></div>
+            <p style="text-align: center; color: #666; margin-top: 15px">
+              Eller använd länken nedan
+            </p>
+          </div>
+
+          <div class="payment-link">
+            <h2>Eller klicka här:</h2>
+            <a
+              id="payment-link"
+              href="#"
+              target="_blank"
+              class="btn btn-primary"
+              style="
+                display: inline-block;
+                text-align: center;
+                text-decoration: none;
+              "
+            >
+              🎯 Betala med Swish
+            </a>
+          </div>
+
+          <div
+            class="info-box"
+            style="background: #fff3e0; border-color: #ff9800"
+          >
+            <strong>ℹ️ Instruktioner:</strong><br />
+            1. Scanna QR-koden eller klicka på betalningslänken<br />
+            2. Godkänn betalningen i din Swish-app<br />
+            3. Återgå hit och klicka "Bekräfta betalning"<br />
+          </div>
+
+          <button
+            id="confirm-btn"
+            type="button"
+            class="btn btn-primary"
+            style="margin-top: 20px"
+          >
+            ✅ Bekräfta betalning
+          </button>
+
+          <div id="message" class="message"></div>
+        </div>
+
+        <div id="success-section" style="display: none">
+          <div class="success-animation">
+            <div class="checkmark">✓</div>
+            <h2>Betalning mottagen!</h2>
+            <p>
+              Tack för din betalning! Du är nu helt registrerad till eventen. 🎉
+            </p>
+            <p>En bekräftelsemail har skickats till dig.</p>
+            <a href="/" class="btn btn-primary" style="display: inline-block">
+              Tillbaka till startsidan
+            </a>
+          </div>
+        </div>
+
+        <hr />
+        <p class="footer-text">
+          <a href="/">← Tillbaka</a>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const paymentId = params.get("paymentId");
+      const email = params.get("email");
+
+      if (!paymentId || !email) {
+        document.getElementById("loading").innerHTML =
+          '❌ Felaktig betalningslänk. <a href="/">Gå tillbaka</a>';
+        return;
+      }
+
+      async function loadPayment() {
+        try {
+          const response = await fetch("/api/payment/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentId, email }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            document.getElementById("loading").style.display = "none";
+            document.getElementById("payment-section").style.display = "block";
+
+            // Visa QR-kod
+            document.getElementById("qr-code").innerHTML =
+              `<img src="${data.qrCode}" alt="Swish QR-kod" style="max-width: 100%; border-radius: 8px;">`;
+
+            // Sätt betalningslänk
+            document.getElementById("payment-link").href = data.paymentLink;
+
+            // Setup bekräfta-knapp
+            document
+              .getElementById("confirm-btn")
+              .addEventListener("click", confirmPayment);
+          } else {
+            document.getElementById("loading").innerHTML =
+              `❌ ${data.error} <a href="/">Gå tillbaka</a>`;
+          }
+        } catch (error) {
+          document.getElementById("loading").innerHTML =
+            '❌ Kunde inte ladda betalningsinfo. <a href="/">Gå tillbaka</a>';
+        }
+      }
+
+      async function confirmPayment() {
+        const messageDiv = document.getElementById("message");
+        document.getElementById("confirm-btn").disabled = true;
+
+        try {
+          const response = await fetch("/api/payment/confirm", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentId, email }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            // Visa framgångssida
+            document.getElementById("payment-section").style.display = "none";
+            document.getElementById("success-section").style.display = "block";
+          } else {
+            messageDiv.className = "message error";
+            messageDiv.innerHTML = `❌ ${data.error}`;
+            document.getElementById("confirm-btn").disabled = false;
+          }
+        } catch (error) {
+          messageDiv.className = "message error";
+          messageDiv.innerHTML = "❌ Något gick fel. Försök igen.";
+          document.getElementById("confirm-btn").disabled = false;
+        }
+      }
+
+      // Ladda betalningsinfo när sidan laddas
+      loadPayment();
+    </script>
+
+    <style>
+      .payment-section h2 {
+        font-size: 1.2em;
+        margin-top: 20px;
+        margin-bottom: 15px;
+      }
+
+      .qr-code-container {
+        text-align: center;
+        padding: 20px;
+        background: #f9f9f9;
+        border-radius: 8px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 350px;
+      }
+
+      .payment-method {
+        margin: 30px 0;
+      }
+
+      .payment-link {
+        margin: 30px 0;
+        text-align: center;
+      }
+
+      #payment-link {
+        padding: 16px 32px !important;
+        font-size: 1.1em !important;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 40px;
+        font-size: 1.1em;
+        color: #666;
+      }
+
+      .success-animation {
+        text-align: center;
+        padding: 40px 20px;
+      }
+
+      .checkmark {
+        font-size: 4em;
+        color: #4caf50;
+        margin-bottom: 20px;
+        animation: checkmark-scale 0.6s ease-out;
+      }
+
+      @keyframes checkmark-scale {
+        0% {
+          transform: scale(0);
+        }
+        50% {
+          transform: scale(1.2);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      #success-section h2 {
+        color: #4caf50;
+        margin-bottom: 15px;
+      }
+
+      #success-section p {
+        color: #666;
+        margin-bottom: 10px;
+        font-size: 1.05em;
+      }
+
+      #success-section .btn {
+        margin-top: 20px;
+      }
+    </style>
+  </body>
+</html>
