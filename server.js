@@ -1,9 +1,11 @@
+require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const nodemailer = require("nodemailer");
 const QRCode = require("qrcode");
 const { v4: uuidv4 } = require("uuid");
+const { createJiraIssueFromRegistration } = require("./jiraIntegration");
 
 const app = express();
 const PORT = 3000;
@@ -75,7 +77,7 @@ function sendConfirmationEmail(name, email) {
 // API Routes
 
 // GET - Hämta alla anmälda
-app.get("/api/participants", (req, res) => {
+app.get("/api/participants", async (req, res) => {
   const participants = readParticipants();
   res.json(participants);
 });
@@ -112,6 +114,21 @@ app.post("/api/register", (req, res) => {
 
   // Skicka bekräftelseemail
   sendConfirmationEmail(name, email);
+
+  // 🎯 Skapa Jira-issue för denna registrering
+  try {
+    await createJiraIssueFromRegistration({
+      name,
+      email,
+      date: newParticipant.registeredAt,
+    });
+  } catch (error) {
+    console.error("Varning: Kunde inte skapa Jira-issue, men registreringen genomfördes:", error.message);
+    await createJiraIssueFromRegistration({
+      name,
+      email,
+      date: newParticipant.registeredAt,
+    });
 
   res.json({
     success: true,
